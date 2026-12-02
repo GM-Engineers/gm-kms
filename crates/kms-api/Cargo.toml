@@ -13,7 +13,7 @@ kms-core = { path = "../kms-core" }
 kms-keystore = { path = "../kms-keystore" }
 kms-policy = { path = "../kms-policy" }
 kms-audit = { path = "../kms-audit" }
-gm-sm9-rs = { version = "0.1.0" }
+gm-sm9-rs = { version = "0.1.2" }
 kms-mfa = { path = "../kms-mfa" }
 kms-approval = { path = "../kms-approval" }
 
@@ -21,7 +21,7 @@ kms-approval = { path = "../kms-approval" }
 gm-crypto = { workspace = true }
 
 # GM TLS for mTLS (TLS 1.3 + SM; TLCP removed in gm-tls 0.2 — not used here)
-gm-tls = { version = "0.2", features = ["grpc"] }
+gm-tls = { version = "0.2.17", features = ["grpc"] }
 
 # Web - Axum
 axum = { workspace = true }

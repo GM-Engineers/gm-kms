@@ -251,13 +251,16 @@ fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         .sign_csr_with_profile(client_csr_pem.as_bytes(), 365, &CertProfile::default())
         .map_err(|e| anyhow::anyhow!("client cert sign: {e}"))?;
 
-    // 5. CA self-signed cert for trust chain
-    let ca_pubkey = ca_keypair.public_key().to_encoded_point(false);
-    let ca_pubkey_bytes = ca_pubkey.as_bytes();
-    let ca_csr_der = build_sm2_csr_der("Test GM CA", ca_pubkey_bytes, &ca_keypair)?;
-    let ca_csr_pem = csr_to_pem(&ca_csr_der);
-    let (_ca_serial, ca_cert_pem) = ca_signer
-        .sign_csr_with_profile(ca_csr_pem.as_bytes(), 3650, &CertProfile::default())
+    // 5. CA self-signed cert for trust chain.
+    // Use `self_sign_ca` rather than a CSR round-trip: `sign_csr_with_profile`
+    // is day-based but delegates to `sign_csr_with_profile_and_seconds`, whose
+    // `validity_seconds` bound is 1..=31_536_000 (1s-365d) -- so it cannot
+    // express a 10-year CA. `self_sign_ca` computes notAfter from days
+    // directly and still honours the full 1..=3650 range.
+    // `CertProfile::root_ca()` sets CA:TRUE plus keyCertSign / crlSign, so the
+    // result is a usable trust root for the two leaf certificates.
+    let ca_cert_pem = ca_signer
+        .self_sign_ca(3650, &CertProfile::root_ca())
         .map_err(|e| anyhow::anyhow!("CA self-sign: {e}"))?;
 
     // 6. Write to output directory

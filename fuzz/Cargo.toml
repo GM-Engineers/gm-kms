@@ -14,9 +14,11 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4"
 
 # Cryptography dependencies for fuzz targets
-# gm-crypto 必须与 [patch.crates-io] 中的 git rev 一致 (37e1b21)；否则 fuzz
-# 目标与 kms 二进制会链接到不同源的 gm-crypto，导致跨 crate 类型不一致。
-gm-crypto = { version = "0.2" }
+# fuzz/ 是独立 workspace（见下方 [workspace]），不共享根 Cargo.toml 的
+# [patch.crates-io]，因此这里的 gm-crypto 从 crates.io 解析，而不是 gm 仓库的
+# git rev。fuzz 目标只在自身内部使用 gm-crypto 的类型，不会把 Sm2KeyPair 之类的
+# 值传给 kms 的 API，所以不存在跨 crate 的类型不一致。
+gm-crypto = { version = "0.4" }
 ring = "0.17"
 hex = "0.4"
 
