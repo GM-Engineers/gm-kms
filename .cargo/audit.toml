@@ -18,11 +18,25 @@ ignore = [
     # RSA private key, so the secret-dependent branches cannot leak local material.
     # Same posture as RUSTSEC-2023-0071 above.
     "RUSTSEC-2026-0387",
-    # zip extraction flaws (RUSTSEC-2026-0367/0368/0369): patched only in >=9.0.0,
-    # incompatible with the 3.x pinned by utoipa-swagger-ui. zip is a *build-dependency*
-    # used at compile time to unpack the vendored (trusted) Swagger UI asset; gm-kms never
-    # extracts attacker-controlled archives at runtime, so these paths are unreachable.
-    "RUSTSEC-2026-0367",
-    "RUSTSEC-2026-0368",
-    "RUSTSEC-2026-0369",
+    # The zip extraction flaws (RUSTSEC-2026-0367/0368/0369) that used to be
+    # ignored here are gone: utoipa-swagger-ui 10.0.2 unpacks the vendored
+    # Swagger UI asset with zip 9.x, which carries the fix.
+    #
+    # libsqlite3-sys via C SQLite CVE-2026-119375 (RUSTSEC-2026-0459): patched only in
+    # libsqlite3-sys >=0.39.0, a version no sqlx release can reach — the newest sqlx
+    # (0.9.1) pins `libsqlite3-sys ^0.37.0` and the sqlx-sqlite 0.8.x line pins
+    # `^0.30.1`, both below the 0.39.0 fix. gm-kms itself never uses SQLite: the repo
+    # contains no SQLite connection string, no SqlitePool and no `sqlite::memory:` URL;
+    # the driver only enters the dependency graph because gm-ca and gm-tls enable sqlx's
+    # `sqlite` feature. The CVE also needs the victim to open an on-disk SQLite database
+    # next to a crafted sibling `-wal` file with a different page size (local attack
+    # vector, CVSS AV:L); the KMS server only ever talks to PostgreSQL.
+    "RUSTSEC-2026-0459",
+    # chrono is unmaintained (RUSTSEC-2026-0543): the upstream maintainer stopped
+    # work, all versions are affected and there is no safe upgrade. Upstream points
+    # at `jiff` or `time` instead, but chrono is used across 40+ files of this
+    # workspace and is also pulled in by sqlx, gm-ca and gm-tls, so the migration
+    # cannot be done from this repository alone. "Unmaintained" is a maintenance
+    # signal, not a vulnerability — the crate still builds and behaves correctly.
+    "RUSTSEC-2026-0543",
 ]

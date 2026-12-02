@@ -25,12 +25,25 @@ ignore = [
     #   no RSA private key, so the secret-dependent branches cannot leak local material.
     "RUSTSEC-2026-0387",
     # RUSTSEC-2026-0367/0368/0369: zip extraction flaws
-    #   Patched only in >=9.0.0, incompatible with the 3.x pinned by utoipa-swagger-ui.
-    #   zip is a build-dependency that unpacks the vendored (trusted) Swagger UI asset at
-    #   compile time; gm-kms never extracts attacker-controlled archives at runtime.
-    "RUSTSEC-2026-0367",
-    "RUSTSEC-2026-0368",
-    "RUSTSEC-2026-0369",
+    #   Gone: utoipa-swagger-ui 10.0.2 unpacks the vendored Swagger UI asset with
+    #   zip 9.x, which carries the fix.
+    # RUSTSEC-2026-0459: libsqlite3-sys via C SQLite CVE-2026-119375
+    #   Patched only in libsqlite3-sys >=0.39.0, a version no sqlx release can reach:
+    #   the newest sqlx (0.9.1) pins `libsqlite3-sys ^0.37.0` and the sqlx-sqlite 0.8.x
+    #   line pins `^0.30.1`, both below the 0.39.0 fix. gm-kms itself never uses SQLite
+    #   (no connection string, no SqlitePool, no `sqlite::memory:` URL anywhere in the
+    #   repo); the driver only enters the dependency graph because gm-ca and gm-tls
+    #   enable sqlx's `sqlite` feature. The CVE also needs the victim to open an on-disk
+    #   SQLite database next to a crafted sibling `-wal` file with a different page size
+    #   (local attack vector, CVSS AV:L); the KMS server only ever talks to PostgreSQL.
+    "RUSTSEC-2026-0459",
+    # RUSTSEC-2026-0543: chrono is unmaintained
+    #   The upstream maintainer stopped work; all versions are affected and there is
+    #   no safe upgrade. Upstream points at `jiff` or `time` instead, but chrono is
+    #   used across 40+ files of this workspace and is also pulled in by sqlx, gm-ca
+    #   and gm-tls, so the migration cannot be done from this repository alone.
+    #   "Unmaintained" is a maintenance signal, not a vulnerability.
+    "RUSTSEC-2026-0543",
 ]
 
 [licenses]
@@ -41,6 +54,10 @@ allow = [
     "BSD-2-Clause",
     "BSD-3-Clause",
     "CC0-1.0",
+    # webpki-roots ships the Mozilla root certificate bundle under
+    # CDLA-Permissive-2.0; it is a permissive license, pulled in transitively
+    # via rustls-native-certs / reqwest.
+    "CDLA-Permissive-2.0",
     "ISC",
     "MIT",
     "MIT-0",
@@ -68,7 +85,10 @@ skip = []
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
-allow-git = []
+# The gm crates (gm-ca / gm-crypto / gm-der / gm-sm9-rs / gm-tlcp / gm-tls) are
+# pinned to a coordinated git rev of the gm repository via [patch.crates-io] in
+# the root Cargo.toml, so that every consumer resolves the same gm-crypto source.
+allow-git = ["https://github.com/GM-Engineers/gm"]
 
 [output]
 feature-depth = 1
