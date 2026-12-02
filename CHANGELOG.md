@@ -2,6 +2,75 @@
 
 All notable changes to gm-kms will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **gm 依赖同步至 2026-12-02 协调版本**：gm-crypto `0.3.3` → `0.4.0`、
+  gm-ca `0.2.2` → `0.4.4`、gm-tlcp `0.6.6` → `0.8.2`、gm-tls `0.2.2` → `0.2.17` 、
+  gm-sm9-rs `0.1.1` → `0.1.2`。`[patch.crates-io]` 的同步点从 `c77f0d7`
+  （2026-09-18）前移到 `454e350`（2026-12-02 的发布提交）；五个 crate 仍然
+  锁在同一个 git rev 上，单源保证不变（避免 `examples/generate_sm2_certs.rs`
+  中 `Sm2KeyPair` 与 `gm_ca::cert::CaSigner` 的 E0308 类型不匹配）。
+  各 crate 的版本下限同时抬到“首个依赖 gm-crypto `^0.4` 的版本”
+  （gm-tls `0.2.17`、gm-tlcp `0.8.2`、gm-ca `0.4.4`、gm-sm9-rs `0.1.2`），
+  使单源约束即使在 patch 缺失时也由版本下限本身保证。
+  本次同步取回的上游修复：
+  - **gm-ca 0.4.3 / 0.4.4 的四项 X.509 / CRL DER 合规修复**（RFC 5480 / RFC 5280）：
+    `signatureValue` 补 `ECDSA-Sig-Value` DER 包装（原先是裸 r‖s，OpenSSL 3.6 解析
+    成功但下游 ECDSA 验签失败，`x509-cert` 0.3 直接拒收）；`AuthorityKeyIdentifier`
+    改用 RFC 默认的 `[0] IMPLICIT`（原先的 `[0] EXPLICIT` 同样被 `x509-cert` 拒 收）；
+    SPKI `AlgorithmIdentifier` 改用 RFC 5480 §2.1.1 的 named-curve 形式（原先的
+    SM2 OID 直挂隐式形式让 OpenSSL 报 `decode error`、GmSSL 在
+    `x509_tbs_cert_from_der` 拒收）；`Version` INTEGER 由 3 改为 RFC 5280
+    §4.1.2.1 规定的 2（原先 OpenSSL 报 `Version: Unknown (3)`）。
+  - **gm-tlcp 0.7.4 / 0.8.0 / 0.8.2**：0.7.4 增加握手墙钟超时（默认 30s，
+    Slowloris 缓解）与握手指标（`gmtlcp_handshakes_total` /
+    `gmtlcp_handshake_duration_seconds`）；0.8.0 增加中间 CA 证书链透传
+    （`with_sign_cert_chain` / `with_enc_cert_chain`）、加密 PKCS#8 客户端私钥、
+    enc-cert KeyUsage 强制、可选的 strict-CRL，并把 `TlcpConnector::connect()`
+    改为不再静默降级到 `connect_tlcp()`（破坏性变更；KMS 只使用服务端的
+    `TlcpAcceptor`，不受影响）。
+  - **gm-tls**：握手指标、证书错误码（`ErrorCode`）、`with_handshake_timeout`；
+    另含 0.2.15 的多 CA CRL issuer 查找修复（此前固定取 `trust[0]`，多 CA 部署下
+    CRL 校验静默失败）与 0.2.16 的 `poll_read` 短读不可续传导致的记录层失步修复。
+  - **gm-crypto 0.4.0**：按算法拆分 Cargo feature（`sm2` / `sm2-kex` / `sm3` /
+    `sm4` / `x509` / `kat`）、新增 PBKDF2-HMAC-SM3。默认 feature 集合不变，既有
+    API 不变（新增 `Sm3HmacCtx` / `pbkdf2_hmac_sm3` 与 `gm_crypto::digest` 重导出）。
+    破坏性变更仅在 `--no-default-features`：它现在只保留基础层（`error` / `utils` /
+    `traits`），需显式指定算法 feature——KMS 全部使用默认 feature，不受影响。
+- **握手超时的默认值变化**：gm-tls 与 gm-tlcp 新增握手墙钟超时（默认 30s），
+  KMS 的 mTLS gRPC 监听器（`src/cmd/gm_listener.rs`）与 TLCP REST 监听器
+  （`src/cmd/tlcp_listener.rs`）均以默认配置构造、继承该默认值。升级前握手可
+  无限挂起，升级后 30s 未完成即被终止；需要更长超时可调用
+  `with_handshake_timeout(Duration)`。
+- **`Cargo.lock` 的 Windows 依赖边重指向**：本次重新解析除五个 gm crate 外，还把
+  若干仅 Windows 生效的依赖边指向了 lock 中已存在的版本（`socket2 0.5.10 → 0.6.5`、
+  `windows-sys 0.48.0 / 0.52.0 → 0.61.2`）。没有新增、删除或升级任何包版本——
+  这是 cargo 自身解析的结果。
+
+### Fixed
+
+- **CA 证书的有效期与用途**：`examples/generate_sm2_certs.rs` 给 CA 证书传的是
+  3650 天，而 gm-ca ≥ 0.3.0 的 `sign_csr_with_profile` 内部转调
+  `sign_csr_with_profile_and_seconds`，其 `validity_seconds` 上限为 365 天——
+  3650 天在升级后会被拒绝（`validity_seconds must be 1-31536000`）。改用 gm-ca
+  专门提供的 `self_sign_ca`（其 notAfter 直接按天计算，仍支持 1..=3650 天），
+  并把 profile 从 `CertProfile::default()`（CA:FALSE 的终端实体 profile）换成
+  `CertProfile::root_ca()`（CA:TRUE + keyCertSign / crlSign）。CA 证书恢复 10 年
+  有效期，并成为真正的信任根。
+- **示例证书的跨实现可验证性**：升级前（gm-ca 0.2.2）生成的证书，GmSSL 3.1.1
+  完全无法解析（`x509_explicit_version_from_der` 失败），OpenSSL 3.6.3 报 SPKI
+  `decode error`；升级到 gm-ca 0.4.4 后，GmSSL 3.1.1 的 `certverify` 已能完整
+  校验证书链（`Verification success`）。OpenSSL 3.6.3 仍以
+  `ossl_x509v3_cache_extensions:invalid certificate` 拒绝这批证书——这是 gm-ca
+  证书扩展结构与 OpenSSL 扩展缓存之间的互操作问题，与本次依赖同步无关
+  （升级前后 OpenSSL 都拒绝，只是报错点从 SPKI 解码移到了扩展缓存）。
+- **`fuzz/Cargo.toml` 的失真注释**：原注释声称 fuzz 的 gm-crypto 必须与
+  `[patch.crates-io]` 的 git rev 一致，但 `fuzz/` 是独立 workspace，**根本没有**
+  `[patch.crates-io]`，其 gm-crypto 实际从 crates.io 解析。注释改为如实描述，
+  并把 `gm-crypto` 的版本下限抬到 `0.4`。
+
 ## [0.3.0] — 2026-10-26
 
 本版本以**安全修复**与**两通道语义收敛**为主：闭合 22 项已复核的安全与一致性问题，

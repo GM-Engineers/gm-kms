@@ -1004,7 +1004,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1274,8 +1274,8 @@ dependencies = [
 
 [[package]]
 name = "gm-ca"
-version = "0.2.2"
-source = "git+https://github.com/GM-Engineers/gm?rev=c77f0d71eeb75b3500f8a80d20a3dfe3c221ebac#c77f0d71eeb75b3500f8a80d20a3dfe3c221ebac"
+version = "0.4.4"
+source = "git+https://github.com/GM-Engineers/gm?rev=454e35004504b8476e875e96c795c76f54a5e0a2#454e35004504b8476e875e96c795c76f54a5e0a2"
 dependencies = [
  "chrono",
  "gm-crypto",
@@ -1286,8 +1286,9 @@ dependencies = [
  "metrics-exporter-prometheus",
  "pem",
  "prost",
- "prost-types",
  "rand 0.10.2",
+ "serde",
+ "serde_json",
  "sqlx",
  "subtle",
  "thiserror 2.0.20",
@@ -1307,21 +1308,21 @@ dependencies = [
 
 [[package]]
 name = "gm-crypto"
-version = "0.3.3"
-source = "git+https://github.com/GM-Engineers/gm?rev=c77f0d71eeb75b3500f8a80d20a3dfe3c221ebac#c77f0d71eeb75b3500f8a80d20a3dfe3c221ebac"
+version = "0.4.0"
+source = "git+https://github.com/GM-Engineers/gm?rev=454e35004504b8476e875e96c795c76f54a5e0a2#454e35004504b8476e875e96c795c76f54a5e0a2"
 dependencies = [
  "base64 0.22.1",
  "ctr",
+ "digest 0.10.7",
  "elliptic-curve",
  "ghash",
  "gm-der",
  "hex",
  "idna",
+ "pbkdf2",
  "pem",
  "pkcs8",
- "rand 0.10.2",
  "rand_core 0.6.4",
- "serde",
  "signature",
  "sm2",
  "sm3 0.4.2",
@@ -1338,7 +1339,7 @@ dependencies = [
 [[package]]
 name = "gm-der"
 version = "0.1.0"
-source = "git+https://github.com/GM-Engineers/gm?rev=c77f0d71eeb75b3500f8a80d20a3dfe3c221ebac#c77f0d71eeb75b3500f8a80d20a3dfe3c221ebac"
+source = "git+https://github.com/GM-Engineers/gm?rev=454e35004504b8476e875e96c795c76f54a5e0a2#454e35004504b8476e875e96c795c76f54a5e0a2"
 dependencies = [
  "thiserror 2.0.20",
 ]
@@ -1368,8 +1369,8 @@ dependencies = [
 
 [[package]]
 name = "gm-sm9-rs"
-version = "0.1.1"
-source = "git+https://github.com/GM-Engineers/gm?rev=c77f0d71eeb75b3500f8a80d20a3dfe3c221ebac#c77f0d71eeb75b3500f8a80d20a3dfe3c221ebac"
+version = "0.1.2"
+source = "git+https://github.com/GM-Engineers/gm?rev=454e35004504b8476e875e96c795c76f54a5e0a2#454e35004504b8476e875e96c795c76f54a5e0a2"
 dependencies = [
  "digest 0.10.7",
  "gm-crypto",
@@ -1386,13 +1387,14 @@ dependencies = [
 
 [[package]]
 name = "gm-tlcp"
-version = "0.6.6"
-source = "git+https://github.com/GM-Engineers/gm?rev=c77f0d71eeb75b3500f8a80d20a3dfe3c221ebac#c77f0d71eeb75b3500f8a80d20a3dfe3c221ebac"
+version = "0.8.2"
+source = "git+https://github.com/GM-Engineers/gm?rev=454e35004504b8476e875e96c795c76f54a5e0a2#454e35004504b8476e875e96c795c76f54a5e0a2"
 dependencies = [
  "digest 0.10.7",
  "elliptic-curve",
  "gm-crypto",
  "gm-sm9-rs",
+ "log",
  "metrics 0.23.1",
  "rand 0.10.2",
  "rand_core 0.6.4",
@@ -1410,8 +1412,8 @@ dependencies = [
 
 [[package]]
 name = "gm-tls"
-version = "0.2.2"
-source = "git+https://github.com/GM-Engineers/gm?rev=c77f0d71eeb75b3500f8a80d20a3dfe3c221ebac#c77f0d71eeb75b3500f8a80d20a3dfe3c221ebac"
+version = "0.2.17"
+source = "git+https://github.com/GM-Engineers/gm?rev=454e35004504b8476e875e96c795c76f54a5e0a2#454e35004504b8476e875e96c795c76f54a5e0a2"
 dependencies = [
  "async-trait",
  "deadpool-redis",
@@ -3086,7 +3088,7 @@ dependencies = [
  "once_cell",
  "socket2 0.6.5",
  "tracing",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3482,7 +3484,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4210,10 +4212,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
