@@ -116,20 +116,30 @@ jobs:
           sudo ldconfig
           rm -rf /tmp/gmssl
 
+      # These three tools are pinned to the newest release that still builds with
+      # this job's Rust toolchain (1.88). `cargo install` without --version resolves
+      # the *latest* release, and those have since moved past 1.88 (cargo-deny
+      # >= 0.21 needs rustc 1.89, >= 0.22 needs rustc 1.95), so an unpinned
+      # install cannot be compiled.
+      #
+      # The install is deliberately NOT silenced with `2>/dev/null || true` any
+      # more: a broken install used to be swallowed and only surfaced two steps
+      # later as the misleading "error: no such command: `deny`". Failing here
+      # with the real compiler error is actionable.
       - name: Run cargo-audit
         run: |
-          cargo install cargo-audit --locked 2>/dev/null || true
+          cargo install cargo-audit --locked --version 0.23.0
           cargo audit
         # Blocking on main branch: any advisory fails the build
 
       - name: Run cargo-deny check advisories
         run: |
-          cargo install cargo-deny --locked 2>/dev/null || true
+          cargo install cargo-deny --locked --version 0.20.2
           cargo deny check advisories
 
       - name: Generate SBOM (CycloneDX)
         run: |
-          cargo install cargo-cyclonedx --locked 2>/dev/null || true
+          cargo install cargo-cyclonedx --locked --version 0.5.10
           make sbom
 
       - name: Upload SBOM artifact
