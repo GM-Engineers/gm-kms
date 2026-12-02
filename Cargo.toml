@@ -128,7 +128,7 @@ zeroize = "1"
 # EC DH (for ECDH key exchange with existing keys)
 p256 = { version = "0.13", features = ["ecdh"] }
 p384 = { version = "0.13", features = ["ecdh"] }
-x25519-dalek = { version = "2", features = ["static_secrets"] }
+x25519-dalek = { version = "3", features = ["static_secrets"] }
 # GM 国密 SM2/SM3/SM4
 gm-crypto = { version = "0.3" }
 gm-sm9-rs = { version = "0.1.0" }
@@ -159,8 +159,12 @@ base64 = "0.22"
 hex = "0.4"
 
 # OpenAPI / Swagger
-utoipa = "5"
-utoipa-swagger-ui = "9"
+# utoipa 6 + utoipa-swagger-ui 10 are required together: utoipa-swagger-ui 10.0.2 is
+# the first release that builds against utoipa 6, and it is the first release whose
+# build script unpacks the vendored Swagger UI asset with zip 9.x (zip 3.x carries
+# RUSTSEC-2026-0548/0429/0545, all fixed only in zip >= 9.0.0).
+utoipa = "6"
+utoipa-swagger-ui = "10"
 
 # Configuration
 config = "0.14"
